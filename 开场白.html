@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script type="module">
+const e = [
+  {
+    key: 'step0',
+    title: '先导预览',
+    desc: '在开始之前，请先了解以下信息',
+    isIntro: true,
+    texts: [
+      {
+        title: '作者的话',
+        content: '喜欢您来！你喜欢这张卡是我的荣幸！<br>绝对禁止商业化<br>这张卡是完全免费的，唯二发布渠道是DC类脑社区和我本人发给朋友玩<br>如果你是购买获得，请立即退款并向购买平台举报死马贩卖者，维护创作者和您自身的权益<br>盗卡贩子死128个马都不足惜，cnm你爹我花这么多时间写卡不是给你卖钱的<br>欢迎给我反馈你的游玩体验和奇思妙想，或许能成为我的更新灵感（虽然我的工作效率很低）<br>那么，祝RP愉快'
+      }
+    ]
+  },
+  {
+    key: 'step1',
+    title: '主角信息',
+    desc: '你想成为什么样的人？',
+    required: false,
+    fields: [
+      { type: 'input', key: 'name', label: '名称' },
+      { type: 'input', key: 'age', label: '年龄' },
+      {
+        type: 'select',
+        key: 'gender',
+        label: '性别',
+        options: ['男', '女', '男娘', '扶她', '奶龙', '自定义']
+      },
+      {
+        type: 'input',
+        key: 'gender_custom',
+        label: '自定义性别',
+        dependsOn: { key: 'gender', values: ['自定义'] }
+      },
+      {
+        type: 'select',
+        key: 'race',
+        label: '种族',
+        options: ['纯种人类', '亚人', '兽人', '纯精灵', '自然妖精', '哥布林', '家养小精灵', '源龙', '巨龙', '亚龙', '亚龙人', '元素种', '纯兽', '元素兽']
+      },
+      {
+        type: 'input',
+        key: 'race_extra',
+        label: '种族补充',
+        dependsOn: { key: 'race', values: ['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'] }
+      },
+      { type: 'input', key: 'identity', label: '身份' },
+      { type: 'input', key: 'background', label: '背景' }
+    ]
+  },
+  {
+    key: 'step_dnd',
+    title: '主角DND',
+    desc: '做出你的抉择',
+    required: false,
+    fields: [
+      {
+        type: 'dnd_attributes',
+        key: 'dnd_stats',
+        totalPoints: 20,
+        attributes: [
+          { key: 'attr1', name: '精技', desc: '影响物理攻击力/攻击效果、命中率、招架/反击率' },
+          { key: 'attr2', name: '博学', desc: '影响魔法攻击力/攻击效果、战技/魔法学习成功率' },
+          { key: 'attr3', name: '辩才', desc: '影响社交冲突效果（辩论、行贿、砍价、说服）' },
+          { key: 'attr4', name: '机敏', desc: '影响旅行速度、交互先后手、闪避率、潜行隐蔽率' }
+        ]
+      }
+    ]
+  },
+  {
+    key: 'step2',
+    title: '开局位置',
+    desc: '你想要在哪里生活？',
+    required: false,
+    fields: [
+      {
+        type: 'select',
+        key: 'continent',
+        label: '选择大陆',
+        options: ['西方大陆', '北方大陆', '西南大陆', '东南大陆']
+      },
+      {
+        type: 'select',
+        key: 'location_西方大陆',
+        label: '次级地点',
+        options: ['提奥利加基（都城）', '提奥利加基（边境）', '瑟库鲁斯山脉', '特利安原始森林', '伊塔尔海岸（西方大陆）'],
+        dependsOn: { key: 'continent', values: ['西方大陆'] }
+      },
+      {
+        type: 'select',
+        key: 'location_北方大陆',
+        label: '次级地点',
+        options: ['伊索米亚（都城）', '伊索米亚（边境）', '珀特罗冻林', '无垠冰境'],
+        dependsOn: { key: 'continent', values: ['北方大陆'] }
+      },
+      {
+        type: 'select',
+        key: 'location_西南大陆',
+        label: '次级地点',
+        options: ['公法圆环（都城）', '公法圆环（边境）', '提米斯大漠', '伊塔尔海岸（西南大陆）'],
+        dependsOn: { key: 'continent', values: ['西南大陆'] }
+      },
+      {
+        type: 'select',
+        key: 'location_东南大陆',
+        label: '次级地点',
+        options: ['利伯塔提亚（元素种-奇次勒半岛）', '利伯塔提亚（随机-迪布里斯群岛）', '利伯塔提亚（自定义）'],
+        dependsOn: { key: 'continent', values: ['东南大陆'] }
+      },
+      {
+        type: 'input',
+        key: 'specific_location',
+        label: '具体地点',
+        placeholder: '例如酒馆、教堂、学院……'
+      }
+    ]
+  },
+  {
+    key: 'step_companion',
+    title: '初始同行',
+    desc: '设定开局陪伴你的“小尾巴”',
+    type: 'companions',
+    required: false,
+    fields: []
+  },
+  {
+    key: 'step_preview',
+    title: '输出预览',
+    desc: '核对你的所有设定，然后开启故事吧',
+    type: 'preview',
+    required: false,
+    fields: []
+  }
+];
+
+const t = { currentStep: 0, selections: { companions: [] } };
+const dndAttrConfig = [
+  { key: 'attr1', name: '精技' },
+  { key: 'attr2', name: '博学' },
+  { key: 'attr3', name: '辩才' },
+  { key: 'attr4', name: '机敏' }
+];
+
+function a() {
+  const n = $('#step-nav');
+  n.empty();
+  n.append('<div class="nav-title">流程导航</div>');
+
+  const totalSteps = e.filter(step => !step.isIntro).length;
+  let currentStepNum = 0;
+
+  e.forEach((step, i) => {
+    const l = t.currentStep === i;
+    let isCompleted = false;
+
+    if (step.type === 'preview') {
+      isCompleted = true;
+    } else if (step.type === 'companions') {
+      isCompleted = true;
+      const comps = t.selections.companions || [];
+      comps.forEach(comp => {
+        if (!comp.name || !comp.age || !comp.gender || !comp.race || !comp.identity || !comp.background) isCompleted = false;
+        if (comp.gender === '自定义' && !comp.gender_custom) isCompleted = false;
+        if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(comp.race) && !comp.race_extra) isCompleted = false;
+        if (!t.selections['dnd_skip']) {
+          let used = 0;
+          Object.values(comp.dnd_stats || {}).forEach(v => used += v);
+          if (used !== 20) isCompleted = false;
+        }
+      });
+    } else if (step.fields && step.fields.length > 0) {
+      isCompleted = step.fields.every(f => {
+        if (f.dependsOn) {
+          const depVal = t.selections[f.dependsOn.key];
+          if (!f.dependsOn.values.includes(depVal)) return true;
+        }
+        if (f.type === 'dnd_attributes') {
+          if (t.selections['dnd_skip']) return true;
+          const dndData = t.selections[f.key] || {};
+          let usedPoints = 0;
+          Object.values(dndData).forEach(v => usedPoints += v);
+          return usedPoints === f.totalPoints;
+        }
+        if (f.key === 'specific_location') {
+          const cont = t.selections['continent'];
+          if (!cont || !t.selections['location_' + cont]) return true;
+        }
+        return !!t.selections[f.key];
+      });
+    }
+
+    const indexStr = step.isIntro ? '00' : String(i).padStart(2, '0');
+
+    const o = $(`
+      <button class="nav-item ${l ? 'active' : ''}">
+        <span class="nav-index">${indexStr}</span>
+        <span class="nav-text">${step.title}</span>
+        ${isCompleted && !step.isIntro ? '<span class="nav-check">✓</span>' : ''}
+      </button>
+    `);
+    o.on('click', () => { t.currentStep = i; r(); });
+    n.append(o);
+  });
+
+  const currentStepData = e[t.currentStep];
+  if (!currentStepData.isIntro) {
+    currentStepNum = t.currentStep;
+  }
+  const progressPercent = (currentStepNum / totalSteps) * 100;
+
+  n.append(`
+    <div class="nav-progress">
+      <div class="progress-bar"><div class="progress-fill" style="width:${progressPercent}%"></div></div>
+      <div class="progress-text">${currentStepNum} / ${totalSteps}</div>
+    </div>
+  `);
+}
+
+function getCompanionPreview(comp, idx) {
+  let lines = [];
+  lines.push(`同行者${idx + 1}名称：${comp.name || '未填写'}`);
+  lines.push(`年龄：${comp.age || '未填写'}`);
+
+  let gender = comp.gender;
+  if (gender === '自定义') gender = comp.gender_custom || '未填写';
+  else if (!gender) gender = '未选择';
+  lines.push(`性别：${gender}`);
+
+  let race = comp.race;
+  if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(race)) race = comp.race_extra || '未填写';
+  else if (!race) race = '未选择';
+  lines.push(`种族：${race}`);
+
+  if (!t.selections['dnd_skip']) {
+    const dndData = comp.dnd_stats || {};
+    const names = dndAttrConfig.map(a => a.name).join('/');
+    const vals = dndAttrConfig.map(a => dndData[a.key] || 0).join('/');
+    lines.push(`同行者${idx + 1}DND：${names}：${vals}`);
+  }
+
+  lines.push(`身份：${comp.identity || '未填写'}`);
+  lines.push(`背景：${comp.background || '未填写'}`);
+  return lines;
+}
+
+function s() {
+  const n = $('#preview-lines');
+  n.empty();
+
+  let heroName = t.selections['name'] || '未填写';
+  n.append(`<div class="preview-line">主角名称：${heroName}</div>`);
+
+  let isFirstStepOutput = true;
+
+  e.forEach(step => {
+    if (step.isIntro || step.type === 'preview') return;
+
+    let stepLines = [];
+
+    if (step.type === 'companions') {
+      const comps = t.selections.companions || [];
+      if (comps.length === 0) {
+        stepLines.push(`初始同行：无同行人员`);
+      } else {
+        comps.forEach((comp, idx) => {
+          if (idx > 0) stepLines.push(`- - - - - - - -`);
+          stepLines = stepLines.concat(getCompanionPreview(comp, idx));
+        });
+      }
+    }
+    else if (step.fields) {
+      step.fields.forEach(field => {
+        if (field.dependsOn) {
+          const depVal = t.selections[field.dependsOn.key];
+          if (!field.dependsOn.values.includes(depVal)) return;
+        }
+
+        if (field.key === 'name' || field.key === 'gender_custom' || field.key === 'race_extra') return;
+        if (field.key.startsWith('location_')) return;
+        if (field.key === 'specific_location') return;
+
+        if (field.type === 'dnd_attributes') {
+          if (t.selections['dnd_skip']) {
+            stepLines.push(`主角DND：不启用DND玩法`);
+          } else {
+            const dndData = t.selections[field.key] || {};
+            const names = field.attributes.map(a => a.name).join('/');
+            const vals = field.attributes.map(a => dndData[a.key] || 0).join('/');
+            stepLines.push(`主角DND：${names}：${vals}`);
+          }
+          return;
+        }
+
+        let val = t.selections[field.key];
+
+        if (field.key === 'gender') {
+          if (val === '自定义') val = t.selections['gender_custom'] || '未填写';
+          else if (!val) val = '未选择';
+        }
+        else if (field.key === 'race') {
+          if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(val)) val = t.selections['race_extra'] || '未填写';
+          else if (!val) val = '未选择';
+        }
+        else if (field.key === 'continent') {
+          const cont = t.selections['continent'] || '未选择';
+          let loc = '未选择';
+          if (cont !== '未选择') {
+             loc = t.selections['location_' + cont] || '未选择';
+          }
+
+          let locStr = `开局地点：${cont}：${loc}`;
+          if (cont !== '未选择' && loc !== '未选择') {
+            const spec = t.selections['specific_location'] || '未填写';
+            locStr += `：${spec}`;
+          }
+          stepLines.push(locStr);
+          return;
+        }
+        else if (!val) {
+          val = field.type === 'select' ? '未选择' : '未填写';
+        }
+
+        stepLines.push(`${field.label}：${val}`);
+      });
+    }
+
+    if (stepLines.length > 0) {
+      if (!isFirstStepOutput && step.key !== 'step_dnd') {
+        n.append('<div class="preview-divider"></div>');
+      }
+      isFirstStepOutput = false;
+      stepLines.forEach(line => n.append(`<div class="preview-line">${line}</div>`));
+    }
+  });
+
+  const i = ($('#extra-info').val() || '').trim();
+  if (i) {
+    n.append('<div class="preview-divider"></div>');
+    n.append(`<div class="preview-line">补充信息：${i}</div>`);
+  }
+
+  n.append('<div class="preview-divider"></div>');
+  n.append('<div class="preview-line">设定完毕，故事开始了</div>');
+}
+
+function r() {
+  a();
+  const currentStepData = e[t.currentStep];
+
+  (function() {
+    $('#step-title').text(currentStepData.title);
+    $('#step-desc').text(currentStepData.desc);
+
+    $('.step-header-actions').remove();
+    if (currentStepData.type === 'companions') {
+      const addBtn = $(`<div class="step-header-actions"><button class="btn btn-add-comp" style="font-weight:bold;">+ 增加</button></div>`);
+      addBtn.find('.btn').on('click', () => {
+        if (!t.selections.companions) t.selections.companions = [];
+        if (t.selections.companions.length < 2) {
+          t.selections.companions.push({
+            name: '', age: '', gender: '', gender_custom: '', race: '', race_extra: '',
+            identity: '', background: '', dnd_stats: { attr1:0, attr2:0, attr3:0, attr4:0 }, isCollapsed: false
+          });
+          r();
+        } else {
+          toastr.warning('最多只能有2名同行者哦！');
+        }
+      });
+      $('.step-header').append(addBtn);
+    }
+  })();
+
+  (function() {
+    const container = $('#step-options');
+    container.empty();
+
+    if (currentStepData.isIntro) {
+      currentStepData.texts.forEach(txt => {
+        container.append(`
+          <div class="option wide" style="cursor: default; border-color: var(--border-light);">
+            <div class="opt-label" style="font-size: 1.05rem;">${txt.title}</div>
+            <div class="opt-hint" style="margin-top: 6px; font-size: 0.85rem; line-height: 1.6; color: var(--ink-soft);">${txt.content}</div>
+          </div>
+        `);
+      });
+      return;
+    }
+
+    if (currentStepData.type === 'preview') {
+      const makeStaticField = (label, val) => `<div class="comp-field"><label>${label}</label><div class="static-val">${val || '未填写'}</div></div>`;
+
+      // 主角面板
+      const heroPanel = $('<div class="comp-panel"></div>');
+      const hHeader = $(`<div class="comp-header"><span>主角信息 - ${t.selections['name'] || '未填写'}</span><span class="toggle-icon">▼</span></div>`);
+      const heroBody = $('<div class="comp-body"></div>');
+
+      hHeader.on('click', () => {
+        heroBody.slideToggle(150);
+        const icon = hHeader.find('.toggle-icon');
+        icon.text(icon.text() === '▼' ? '▶' : '▼');
+      });
+
+      const hGrid = $('<div class="comp-grid-2x2"></div>');
+      let hGender = t.selections['gender'] === '自定义' ? (t.selections['gender_custom'] || '未填写') : (t.selections['gender'] || '未选择');
+      let hRace = t.selections['race'];
+      if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(hRace)) hRace = t.selections['race_extra'] || '未填写';
+      else if (!hRace) hRace = '未选择';
+
+      hGrid.append(makeStaticField('名称', t.selections['name']));
+      hGrid.append(makeStaticField('年龄', t.selections['age']));
+      hGrid.append(makeStaticField('性别', hGender));
+      hGrid.append(makeStaticField('种族', hRace));
+      heroBody.append(hGrid);
+
+      if (!t.selections['dnd_skip']) {
+        const dndData = t.selections['dnd_stats'] || {};
+        const dndWrap = $('<div class="comp-dnd-wrap"></div>');
+        dndWrap.append('<div style="font-size:0.85rem; font-weight:bold; margin-bottom:8px;">主角DND属性</div>');
+        const dGrid = $('<div class="dnd-grid"></div>');
+        dndAttrConfig.forEach(attr => {
+          dGrid.append(`<div class="dnd-card" style="padding:8px;"><div class="dnd-name" style="font-size:0.9rem;">${attr.name}</div><div class="dnd-val" style="font-size:1.1rem;">${dndData[attr.key] || 0}</div></div>`);
+        });
+        dndWrap.append(dGrid);
+        heroBody.append(dndWrap);
+      } else {
+        heroBody.append('<div class="comp-dnd-wrap"><div style="font-size:0.85rem; font-weight:bold; color:var(--ink-dim);">主角DND：已跳过</div></div>');
+      }
+
+      heroBody.append(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label><div class="static-val">${t.selections['identity'] || '未填写'}</div></div>`);
+      heroBody.append(`<div class="comp-field wide"><label>背景</label><div class="static-val">${t.selections['background'] || '未填写'}</div></div>`);
+
+      let cont = t.selections['continent'] || '未选择';
+      let loc = '未选择';
+      if (cont !== '未选择') {
+         loc = t.selections['location_' + cont] || '未选择';
+      }
+
+      let locStr = `${cont}：${loc}`;
+      if (cont !== '未选择' && loc !== '未选择') {
+        locStr += `：${t.selections['specific_location'] || '未填写'}`;
+      }
+      heroBody.append(`<div class="comp-field wide"><label>开局地点</label><div class="static-val">${locStr}</div></div>`);
+
+      heroPanel.append(hHeader).append(heroBody);
+      container.append(heroPanel);
+
+      // 同行者面板
+      const comps = t.selections.companions || [];
+      if (comps.length > 0) {
+        comps.forEach((comp, idx) => {
+          const cPanel = $('<div class="comp-panel"></div>');
+          const cHeader = $(`<div class="comp-header"><span>同行者 ${idx + 1} - ${comp.name || '未填写'}</span><span class="toggle-icon">▼</span></div>`);
+          const cBody = $('<div class="comp-body"></div>');
+
+          cHeader.on('click', () => {
+            cBody.slideToggle(150);
+            const icon = cHeader.find('.toggle-icon');
+            icon.text(icon.text() === '▼' ? '▶' : '▼');
+          });
+
+          const cGrid = $('<div class="comp-grid-2x2"></div>');
+          let cGender = comp.gender === '自定义' ? (comp.gender_custom || '未填写') : (comp.gender || '未选择');
+          let cRace = comp.race;
+          if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(cRace)) cRace = comp.race_extra || '未填写';
+          else if (!cRace) cRace = '未选择';
+
+          cGrid.append(makeStaticField('名称', comp.name));
+          cGrid.append(makeStaticField('年龄', comp.age));
+          cGrid.append(makeStaticField('性别', cGender));
+          cGrid.append(makeStaticField('种族', cRace));
+          cBody.append(cGrid);
+
+          if (!t.selections['dnd_skip']) {
+            const dndData = comp.dnd_stats || {};
+            const dndWrap = $('<div class="comp-dnd-wrap"></div>');
+            dndWrap.append(`<div style="font-size:0.85rem; font-weight:bold; margin-bottom:8px;">同行者 ${idx+1} DND属性</div>`);
+            const dGrid = $('<div class="dnd-grid"></div>');
+            dndAttrConfig.forEach(attr => {
+              dGrid.append(`<div class="dnd-card" style="padding:8px;"><div class="dnd-name" style="font-size:0.9rem;">${attr.name}</div><div class="dnd-val" style="font-size:1.1rem;">${dndData[attr.key] || 0}</div></div>`);
+            });
+            dndWrap.append(dGrid);
+            cBody.append(dndWrap);
+          }
+
+          cBody.append(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label><div class="static-val">${comp.identity || '未填写'}</div></div>`);
+          cBody.append(`<div class="comp-field wide"><label>背景</label><div class="static-val">${comp.background || '未填写'}</div></div>`);
+
+          cPanel.append(cHeader).append(cBody);
+          container.append(cPanel);
+        });
+      }
+
+      s();
+      return;
+    }
+
+    if (currentStepData.type === 'companions') {
+      const comps = t.selections.companions || [];
+      if (comps.length === 0) {
+        container.append('<div style="color: var(--ink-dim); font-style: italic; padding: 10px; text-align: center;">尚未添加同行者，请点击右上角 + 号增加</div>');
+      } else {
+        comps.forEach((comp, idx) => {
+          const panel = $(`<div class="comp-panel"></div>`);
+          const header = $(`
+            <div class="comp-header">
+              <span>同行者 ${idx + 1} ${comp.name ? ' - ' + comp.name : ''}</span>
+              <div>
+                <button class="btn btn-del-comp" style="padding: 2px 6px; color: #d32f2f;">删除</button>
+              </div>
+            </div>
+          `);
+
+          header.on('click', (e) => {
+            if ($(e.target).hasClass('btn-del-comp')) return;
+            comp.isCollapsed = !comp.isCollapsed;
+            r();
+          });
+
+          header.find('.btn-del-comp').on('click', () => {
+            t.selections.companions.splice(idx, 1);
+            r();
+          });
+
+          panel.append(header);
+
+          if (!comp.isCollapsed) {
+            const body = $(`<div class="comp-body"></div>`);
+
+            const gridBasic = $(`<div class="comp-grid-2x2"></div>`);
+            const bindInput = (key, placeholder) => {
+              const el = $(`<input class="custom-input" type="text" placeholder="${placeholder}" value="${comp[key]||''}">`);
+              el.on('input', function() { comp[key] = $(this).val(); a(); });
+              return el;
+            };
+            const bindSelect = (key, opts) => {
+              let html = '<option value="">请选择...</option>';
+              opts.forEach(o => html += `<option value="${o}" ${comp[key]===o?'selected':''}>${o}</option>`);
+              const el = $(`<select class="custom-input custom-select">${html}</select>`);
+              el.on('change', function() { comp[key] = $(this).val(); r(); });
+              return el;
+            };
+
+            gridBasic.append($(`<div class="comp-field"><label>名称</label></div>`).append(bindInput('name', '输入名称')));
+            gridBasic.append($(`<div class="comp-field"><label>年龄</label></div>`).append(bindInput('age', '输入年龄')));
+            gridBasic.append($(`<div class="comp-field"><label>性别</label></div>`).append(bindSelect('gender', ['男', '女', '男娘', '扶她', '奶龙', '自定义'])));
+            gridBasic.append($(`<div class="comp-field"><label>种族</label></div>`).append(bindSelect('race', ['纯种人类', '亚人', '兽人', '纯精灵', '自然妖精', '哥布林', '家养小精灵', '源龙', '巨龙', '亚龙', '亚龙人', '元素种', '纯兽', '元素兽'])));
+
+            body.append(gridBasic);
+
+            if (comp.gender === '自定义') {
+              body.append($(`<div class="comp-field wide"><label>自定义性别</label></div>`).append(bindInput('gender_custom', '输入自定义性别')));
+            }
+            if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(comp.race)) {
+              body.append($(`<div class="comp-field wide"><label>种族补充</label></div>`).append(bindInput('race_extra', '输入具体种族')));
+            }
+
+            if (!t.selections['dnd_skip']) {
+              const dndWrap = $(`<div class="comp-dnd-wrap"></div>`);
+              let used = 0;
+              Object.values(comp.dnd_stats).forEach(v => used += v);
+              let rem = 20 - used;
+
+              const headerWrap = $(`<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed var(--border); padding-bottom:8px; margin-bottom:12px;"></div>`);
+              const pDisplay = $(`<div class="dnd-points" style="border:none; padding:0;">可分配点数：<span>${rem}</span></div>`);
+              const randBtn = $(`<button class="btn" style="padding:4px 8px; font-size:0.75rem;">随机分配</button>`);
+
+              randBtn.on('click', () => {
+                dndAttrConfig.forEach(attr => comp.dnd_stats[attr.key] = 0);
+                let pLeft = 20;
+                while(pLeft > 0) {
+                  let rIdx = Math.floor(Math.random() * dndAttrConfig.length);
+                  comp.dnd_stats[dndAttrConfig[rIdx].key]++;
+                  pLeft--;
+                }
+                r();
+              });
+
+              headerWrap.append(pDisplay).append(randBtn);
+              dndWrap.append(headerWrap);
+
+              const dGrid = $(`<div class="dnd-grid"></div>`);
+              dndAttrConfig.forEach(attr => {
+                const cVal = comp.dnd_stats[attr.key];
+                const card = $(`
+                  <div class="dnd-card" style="padding:8px;">
+                    <div class="dnd-name" style="font-size:0.9rem;">${attr.name}</div>
+                    <div class="dnd-controls">
+                      <button class="dnd-btn btn-minus">◀</button>
+                      <div class="dnd-val" style="font-size:1.1rem;">${cVal}</div>
+                      <button class="dnd-btn btn-plus" ${rem<=0?'disabled':''}>▶</button>
+                    </div>
+                  </div>
+                `);
+                card.find('.btn-minus').on('click', () => { if (comp.dnd_stats[attr.key]>0) { comp.dnd_stats[attr.key]--; r(); }});
+                card.find('.btn-plus').on('click', () => { if (rem>0) { comp.dnd_stats[attr.key]++; r(); }});
+                dGrid.append(card);
+              });
+              dndWrap.append(dGrid);
+              body.append(dndWrap);
+            }
+
+            body.append($(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label></div>`).append(bindInput('identity', '输入身份')));
+            body.append($(`<div class="comp-field wide"><label>背景</label></div>`).append(bindInput('background', '输入背景')));
+
+            panel.append(body);
+          }
+          container.append(panel);
+        });
+      }
+      return;
+    }
+
+    if (!currentStepData.fields || currentStepData.fields.length === 0) {
+      container.append('<div style="color: var(--ink-dim); font-style: italic; padding: 10px;">（该板块暂无选项，可直接下一步）</div>');
+      return;
+    }
+
+    currentStepData.fields.forEach(field => {
+      if (field.dependsOn) {
+        const depVal = t.selections[field.dependsOn.key];
+        if (!field.dependsOn.values.includes(depVal)) {
+          delete t.selections[field.key];
+          return;
+        }
+      }
+
+      if (field.key === 'specific_location') {
+        const cont = t.selections['continent'];
+        if (!cont || !t.selections['location_' + cont]) {
+          delete t.selections[field.key];
+          return;
+        }
+      }
+
+      if (field.type === 'dnd_attributes') {
+        if (!t.selections[field.key]) {
+          t.selections[field.key] = {};
+          field.attributes.forEach(attr => t.selections[field.key][attr.key] = 0);
+        }
+
+        const dndData = t.selections[field.key];
+        let usedPoints = 0;
+        Object.values(dndData).forEach(v => usedPoints += v);
+
+        const isSkip = !!t.selections['dnd_skip'];
+        const remainPoints = isSkip ? 0 : field.totalPoints - usedPoints;
+
+        const dndWrap = $(`<div class="option wide dnd-container"></div>`);
+
+        const btnGroup = $(`<div style="display:flex; gap:10px; margin-bottom: 12px;"></div>`);
+        const skipBtn = $(`<button class="btn ${isSkip ? 'confirm' : ''}" style="flex:1;">跳过 DND 属性分配</button>`);
+        const randomBtn = $(`<button class="btn" style="flex:1;" ${isSkip ? 'disabled' : ''}>随机分配</button>`);
+
+        skipBtn.on('click', () => {
+          t.selections['dnd_skip'] = !isSkip;
+          r();
+        });
+
+        randomBtn.on('click', () => {
+          if (isSkip) return;
+          field.attributes.forEach(attr => dndData[attr.key] = 0);
+          let pLeft = field.totalPoints;
+          while(pLeft > 0) {
+            let rIdx = Math.floor(Math.random() * field.attributes.length);
+            dndData[field.attributes[rIdx].key]++;
+            pLeft--;
+          }
+          r();
+        });
+
+        btnGroup.append(skipBtn).append(randomBtn);
+
+        const pointsDisplay = $(`<div class="dnd-points">可分配点数：<span style="${isSkip ? 'color: var(--ink-dim);' : ''}">${remainPoints}</span></div>`);
+        const dndGrid = $(`<div class="dnd-grid"></div>`);
+
+        field.attributes.forEach(attr => {
+          const attrVal = dndData[attr.key];
+          const card = $(`
+            <div class="dnd-card ${isSkip ? 'disabled' : ''}">
+              <div class="dnd-name">${attr.name}</div>
+              <div class="dnd-desc">${attr.desc}</div>
+              <div class="dnd-controls">
+                <button class="dnd-btn btn-minus" ${isSkip ? 'disabled' : ''}>◀</button>
+                <div class="dnd-val">${isSkip ? '-' : attrVal}</div>
+                <button class="dnd-btn btn-plus" ${(isSkip || remainPoints <= 0) ? 'disabled' : ''}>▶</button>
+              </div>
+            </div>
+          `);
+
+          card.find('.btn-minus').on('click', () => {
+            if (!isSkip && dndData[attr.key] > 0) {
+              dndData[attr.key]--;
+              r();
+            }
+          });
+
+          card.find('.btn-plus').on('click', () => {
+            if (!isSkip && remainPoints > 0) {
+              dndData[attr.key]++;
+              r();
+            }
+          });
+
+          dndGrid.append(card);
+        });
+
+        dndWrap.append(btnGroup).append(pointsDisplay).append(dndGrid);
+        container.append(dndWrap);
+        return;
+      }
+
+      const val = t.selections[field.key] || '';
+      const placeholder = field.placeholder || '请输入...';
+
+      if (field.type === 'input') {
+        const p = $(`
+          <div class="option custom wide">
+            <div class="opt-label">${field.label}</div>
+            <input class="custom-input" type="text" data-key="${field.key}" placeholder="${placeholder}" value="${val}" />
+          </div>
+        `);
+        p.find('input').on('input', function() {
+          t.selections[field.key] = $(this).val().trim();
+          a();
+        });
+        container.append(p);
+      }
+      else if (field.type === 'select') {
+        let optionsHtml = '<option value="">请选择...</option>';
+        field.options.forEach(opt => {
+          const selected = (val === opt) ? 'selected' : '';
+          optionsHtml += `<option value="${opt}" ${selected}>${opt}</option>`;
+        });
+
+        const p = $(`
+          <div class="option custom wide">
+            <div class="opt-label">${field.label}</div>
+            <select class="custom-input custom-select" data-key="${field.key}">
+              ${optionsHtml}
+            </select>
+          </div>
+        `);
+        p.find('select').on('change', function() {
+          t.selections[field.key] = $(this).val();
+          r();
+        });
+        container.append(p);
+      }
+    });
+  })();
+
+  if (currentStepData.type === 'preview') {
+    $('.preview-container').show();
+    $('#btn-next').hide();
+    $('#btn-generate').show();
+  } else {
+    $('.preview-container').hide();
+    $('#btn-next').show();
+    $('#btn-generate').hide();
+  }
+
+  (function() {
+    const isFirst = t.currentStep === 0;
+    $('#btn-prev').prop('disabled', isFirst);
+  })();
+}
+
+function d() {
+  t.selections = { companions: [] };
+  t.currentStep = 0;
+  $('#extra-info').val('');
+  r();
+  toastr.info('已重置');
+}
+
+$(() => {
+  $('#btn-prev').on('click', () => { t.currentStep > 0 && (t.currentStep--, r()) });
+  $('#btn-next').on('click', () => { t.currentStep < e.length - 1 && (t.currentStep++, r()) });
+  $('#btn-reset').on('click', d);
+
+  $('#btn-generate').on('click', () => {
+    let missing = [];
+    e.forEach(step => {
+      if (step.isIntro || step.type === 'preview') return;
+
+      if (step.type === 'companions') {
+        const comps = t.selections.companions || [];
+        comps.forEach((comp, idx) => {
+          if (!comp.name) missing.push(`同行者${idx+1}名称`);
+          if (!comp.age) missing.push(`同行者${idx+1}年龄`);
+          if (!comp.gender) missing.push(`同行者${idx+1}性别`);
+          if (comp.gender === '自定义' && !comp.gender_custom) missing.push(`同行者${idx+1}自定义性别`);
+          if (!comp.race) missing.push(`同行者${idx+1}种族`);
+          if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(comp.race) && !comp.race_extra) missing.push(`同行者${idx+1}种族补充`);
+          if (!comp.identity) missing.push(`同行者${idx+1}身份`);
+          if (!comp.background) missing.push(`同行者${idx+1}背景`);
+          if (!t.selections['dnd_skip']) {
+            let used = 0;
+            Object.values(comp.dnd_stats || {}).forEach(v => used += v);
+            if (used !== 20) missing.push(`同行者${idx+1}DND点数未分配完毕`);
+          }
+        });
+        return;
+      }
+
+      if (step.fields) {
+        step.fields.forEach(field => {
+          if (field.dependsOn) {
+            const depVal = t.selections[field.dependsOn.key];
+            if (!field.dependsOn.values.includes(depVal)) return;
+          }
+
+          if (field.key === 'specific_location') {
+            const cont = t.selections['continent'];
+            if (!cont || !t.selections['location_' + cont]) return;
+          }
+
+          if (field.type === 'dnd_attributes') {
+            if (t.selections['dnd_skip']) return;
+            const dndData = t.selections[field.key] || {};
+            let usedPoints = 0;
+            Object.values(dndData).forEach(v => usedPoints += v);
+            if (usedPoints !== field.totalPoints) {
+              missing.push('主角DND属性点未分配完毕');
+            }
+            return;
+          }
+
+          if (!t.selections[field.key]) {
+            missing.push(field.label);
+          }
+        });
+      }
+    });
+
+    if (missing.length > 0) {
+      toastr.warning(`生成失败！以下必填项为空：<br>${missing.join('、')}`);
+      return;
+    }
+
+    const lines = [];
+    let heroName = t.selections['name'] || '未填写';
+    lines.push(`主角名称：${heroName}`);
+    let isFirstStepOutput = true;
+
+    e.forEach(step => {
+      if (step.isIntro || step.type === 'preview') return;
+      let stepLines = [];
+
+      if (step.type === 'companions') {
+        const comps = t.selections.companions || [];
+        if (comps.length === 0) {
+          stepLines.push(`初始同行：无同行人员`);
+        } else {
+          comps.forEach((comp, idx) => {
+            if (idx > 0) stepLines.push(`- - - - - - - -`);
+            stepLines = stepLines.concat(getCompanionPreview(comp, idx));
+          });
+        }
+      }
+      else if (step.fields) {
+        step.fields.forEach(field => {
+          if (field.dependsOn) {
+            const depVal = t.selections[field.dependsOn.key];
+            if (!field.dependsOn.values.includes(depVal)) return;
+          }
+
+          if (field.key === 'name' || field.key === 'gender_custom' || field.key === 'race_extra') return;
+          if (field.key.startsWith('location_')) return;
+          if (field.key === 'specific_location') return;
+
+          if (field.type === 'dnd_attributes') {
+            if (t.selections['dnd_skip']) {
+              stepLines.push(`主角DND：不启用DND玩法`);
+            } else {
+              const dndData = t.selections[field.key] || {};
+              const names = field.attributes.map(a => a.name).join('/');
+              const vals = field.attributes.map(a => dndData[a.key] || 0).join('/');
+              stepLines.push(`主角DND：${names}：${vals}`);
+            }
+            return;
+          }
+
+          let val = t.selections[field.key];
+
+          if (field.key === 'gender' && val === '自定义') val = t.selections['gender_custom'];
+          if (field.key === 'race' && ['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(val)) val = t.selections['race_extra'];
+
+          if (field.key === 'continent') {
+            const cont = t.selections['continent'];
+            let loc = '';
+            if (cont === '西方大陆') loc = t.selections['location_西方大陆'];
+            else if (cont === '北方大陆') loc = t.selections['location_北方大陆'];
+            else if (cont === '西南大陆') loc = t.selections['location_西南大陆'];
+            else if (cont === '东南大陆') loc = t.selections['location_东南大陆'];
+
+            let locStr = `开局地点：${cont}：${loc}`;
+            const spec = t.selections['specific_location'];
+            if (spec) locStr += `：${spec}`;
+
+            stepLines.push(locStr);
+            return;
+          }
+
+          stepLines.push(`${field.label}：${val}`);
+        });
+      }
+
+      if (stepLines.length > 0) {
+        if (!isFirstStepOutput && step.key !== 'step_dnd') lines.push('---');
+        isFirstStepOutput = false;
+        stepLines.forEach(line => lines.push(line));
+      }
+    });
+
+    const extra = ($('#extra-info').val() || '').trim();
+    if (extra) {
+      lines.push('---');
+      lines.push(`补充信息：${extra}`);
+    }
+
+    lines.push('---');
+    lines.push('设定完毕，故事开始了');
+
+    const finalOutput = lines.join('\n');
+    triggerSlash(`/setinput ${finalOutput}`);
+    toastr.success('已写入输入框');
+  });
+
+  $('#extra-info').on('input', s);
+
+  r();
+});
+</script>
+
+<style>
+:root {
+  /* 羊皮纸模式 */
+  --bg-paper: #f4ebd0;
+  --bg-window: #e8d8b0;
+  --bg-panel: #ebdcb9;
+  --bg-inset: #d8c498;
+  --ink: #3e2723; /* 深褐色墨水 */
+  --ink-soft: #4e342e;
+  --ink-dim: #5d4037;
+  --border: #8d6e63;
+  --border-light: #a1887f;
+  --shadow-hard: 2px 2px 4px rgba(62, 39, 35, 0.2);
+  --shadow-soft: 1px 1px 2px rgba(62, 39, 35, 0.1);
+  --accent-rainbow: linear-gradient(90deg, #5d4037, #8d6e63, #4e342e);
+  --font-ui: 'Georgia', 'Times New Roman', serif;
+  --font-mono: 'Courier New', Courier, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-ui); background: rgba(0,0,0,0); color: var(--ink); font-size: 14px; line-height: 1.5; }
+#app { width: 100%; max-width: none; padding: 10px; }
+
+.shell {
+  display: flex; flex-direction: column; gap: 12px; padding: 15px;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(141, 110, 99, 0.05), transparent 55%), linear-gradient(0deg, var(--bg-window), var(--bg-paper));
+  box-shadow: var(--shadow-hard);
+  filter: sepia(0.2);
+}
+
+.toast { position: fixed; top: 10px; right: 10px; padding: 8px 12px; border: 1px solid var(--border); background: var(--bg-panel); box-shadow: var(--shadow-soft); font-size: 0.8rem; display: none; z-index: 100; border-radius: 2px; }
+.toast.show { display: block; }
+
+.top-bar {
+  display: grid; grid-template-columns: 1fr; gap: 8px; align-items: end; padding: 12px 15px;
+  background: var(--bg-panel); border: 1px solid var(--border); box-shadow: var(--shadow-soft); position: relative;
+  border-radius: 2px;
+}
+.top-bar::before {
+  content: "★";
+  position: absolute;
+  right: 20px;
+  top: 15px;
+  font-size: 1.5rem;
+  color: var(--ink-dim);
+  animation: starBlink 3s ease-in-out infinite;
+}
+
+@keyframes starBlink {
+  0% { opacity: 0.3; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.05); color: var(--ink); }
+  100% { opacity: 0.3; transform: scale(0.95); }
+}
+
+.title { font-size: 1.2rem; font-weight: 700; color: var(--ink); letter-spacing: 1px; }
+.subtitle { grid-column: 1 / -1; font-size: 0.8rem; color: var(--ink-dim); font-style: italic; }
+
+.top-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+
+.btn {
+  border: 1px solid var(--border); background: var(--bg-panel); box-shadow: var(--shadow-soft);
+  padding: 8px 12px; font-size: 0.8rem; cursor: pointer; font-family: var(--font-ui); color: var(--ink);
+  transition: all 0.2s ease; border-radius: 2px;
+}
+.btn:hover:not([disabled]) { background: var(--bg-window); }
+.btn:active:not([disabled]) { transform: translate(1px, 1px); box-shadow: none; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+.btn.confirm { background: var(--bg-inset); font-weight: bold; border: 2px solid var(--border); }
+
+.body { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 15px; align-items: start; }
+.main { display: flex; flex-direction: column; gap: 15px; }
+
+.nav {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: var(--bg-panel); border: 1px solid var(--border); box-shadow: var(--shadow-soft); border-radius: 2px;
+}
+.nav-title { font-size: 0.85rem; color: var(--ink-soft); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; font-weight: bold; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
+.nav-item {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px 10px;
+  border: 1px solid var(--border); background: var(--bg-paper); font-size: 0.85rem; cursor: pointer; text-align: left; font-family: var(--font-ui); color: var(--ink);
+  transition: all 0.2s ease;
+}
+.nav-item:hover { background: var(--bg-window); }
+.nav-item.active { background: var(--bg-inset); font-weight: 700; border-left: 4px solid var(--border); }
+.nav-index { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); }
+.nav-check { font-size: 0.8rem; font-weight: bold; }
+.nav-progress { margin-top: 15px; display: flex; flex-direction: column; gap: 8px; }
+.progress-bar { width: 100%; height: 6px; background: var(--bg-inset); border: 1px solid var(--border); }
+.progress-fill { height: 100%; background: var(--accent-rainbow); transition: width 0.3s ease; }
+.progress-text { font-size: 0.75rem; color: var(--ink-dim); text-align: right; }
+
+.step-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border: 1px solid var(--border); background: var(--bg-panel); box-shadow: var(--shadow-soft); border-radius: 2px; border-left: 4px solid var(--border); }
+.step-title { font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+.step-desc { font-size: 0.85rem; color: var(--ink-dim); margin-top: 6px; font-style: italic; }
+
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.option {
+  padding: 12px; border: 1px solid var(--border); background: var(--bg-paper); box-shadow: var(--shadow-soft);
+  text-align: left; cursor: default; font-family: var(--font-ui); color: var(--ink); border-radius: 2px;
+}
+.option.wide { grid-column: span 2; }
+.option.custom { display: flex; flex-direction: column; gap: 8px; }
+.opt-label { font-size: 0.95rem; font-weight: 700; margin-bottom: 2px; }
+
+/* 统一输入框和下拉框的样式 */
+.custom-input {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg-window);
+  border: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--ink);
+  outline: none;
+  border-radius: 2px;
+}
+.custom-input:focus { border-color: var(--ink); box-shadow: inset 0 0 3px rgba(0,0,0,0.1); }
+.custom-select { cursor: pointer; }
+
+/* DND 属性卡片专用样式 */
+.dnd-container { display: flex; flex-direction: column; gap: 12px; background: transparent; box-shadow: none; border: none; padding: 0; }
+.dnd-points { font-size: 1.1rem; font-weight: bold; color: var(--ink); text-align: center; border-bottom: 1px dashed var(--border); padding-bottom: 8px; margin-bottom: 8px; }
+.dnd-points span { color: #d32f2f; font-size: 1.3rem; margin-left: 5px; }
+.dnd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dnd-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: var(--bg-window); border: 1px solid var(--border); border-radius: 4px; padding: 12px;
+  box-shadow: inset 0 0 5px rgba(0,0,0,0.05); transition: opacity 0.2s;
+}
+.dnd-card.disabled { opacity: 0.5; }
+.dnd-name { font-size: 1rem; font-weight: bold; color: var(--ink); }
+.dnd-desc { font-size: 0.75rem; color: var(--ink-dim); text-align: center; line-height: 1.3; margin: 4px 0; min-height: 38px; display: flex; align-items: center; justify-content: center;}
+.dnd-controls { display: flex; align-items: center; gap: 15px; margin-top: 5px; }
+.dnd-btn {
+  background: var(--bg-inset); border: 1px solid var(--border); border-radius: 4px;
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1rem; color: var(--ink); transition: background 0.1s;
+}
+.dnd-btn:hover:not([disabled]) { background: var(--bg-panel); }
+.dnd-btn:active:not([disabled]) { transform: translateY(1px); }
+.dnd-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.dnd-val { font-size: 1.4rem; font-weight: bold; font-family: var(--font-mono); min-width: 25px; text-align: center; }
+
+/* 同行者与静态面板样式 */
+.comp-panel { border: 1px solid var(--border); background: var(--bg-paper); box-shadow: var(--shadow-soft); margin-bottom: 10px; grid-column: span 2; border-radius: 2px; }
+.comp-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--bg-inset); font-weight: bold; cursor: pointer; border-bottom: 1px solid var(--border); }
+.toggle-icon { font-size: 0.8rem; color: var(--ink-dim); transition: transform 0.2s; }
+.comp-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.comp-grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.comp-field { display: flex; flex-direction: column; gap: 4px; }
+.comp-field label { font-size: 0.85rem; font-weight: bold; color: var(--ink); }
+.comp-field.wide { grid-column: span 2; }
+.comp-dnd-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+
+/* 静态文本展示框 */
+.static-val {
+  padding: 6px 8px; background: var(--bg-window); border: 1px dashed var(--border);
+  font-size: 0.85rem; color: var(--ink); border-radius: 2px; min-height: 32px;
+}
+
+/* 预览样式 */
+.preview-container { margin-top: 15px; }
+.preview { padding: 12px 15px; border: 1px dashed var(--border); background: var(--bg-panel); box-shadow: var(--shadow-soft); margin-top: 10px; }
+.preview-title { font-size: 0.85rem; color: var(--ink-soft); letter-spacing: 1px; text-transform: uppercase; font-weight: bold; border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 8px; }
+.preview-lines { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--ink); }
+.preview-line::before { content: "» "; color: var(--ink-dim); }
+
+/* 绝对分割线 */
+.preview-divider { border-bottom: 1px solid var(--border); margin: 8px 0; }
+
+.action-panel { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
+.extra-row { display: flex; flex-direction: column; gap: 6px; }
+.extra-row label { font-size: 0.8rem; color: var(--ink-dim); font-weight: bold; }
+.extra-input { width: 100%; min-height: 80px; padding: 8px 10px; background: var(--bg-window); border: 1px solid var(--border); font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink); resize: vertical; outline: none; }
+
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 5px; }
+
+@media (max-width: 820px) {
+  .body { grid-template-columns: 1fr; }
+  .options { grid-template-columns: 1fr; }
+  .option.wide { grid-column: span 1; }
+  .dnd-grid, .comp-grid-2x2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+  <div id="app">
+    <div class="shell">
+      <div class="toast" id="toast"></div>
+      <div class="top-bar">
+        <div class="title">一切的开端</div>
+        <div class="subtitle">选择你的开局</div>
+      </div>
+      <div class="mode-content">
+        <div class="body">
+          <aside class="nav" id="step-nav"></aside>
+          <section class="main">
+            <header class="step-header">
+              <div>
+                <div class="step-title" id="step-title"></div>
+                <div class="step-desc" id="step-desc"></div>
+              </div>
+            </header>
+            <div class="options" id="step-options"></div>
+
+            <div class="preview-container" style="display:none;">
+              <div class="extra-row">
+                <label>补充信息</label>
+                <textarea class="extra-input" id="extra-info" placeholder="可填写额外的设定、背景故事等"></textarea>
+              </div>
+              <div class="preview">
+                <div class="preview-title">输出预览</div>
+                <div class="preview-lines" id="preview-lines"></div>
+              </div>
+            </div>
+
+            <div class="action-panel">
+              <div class="actions">
+                <button class="btn" id="btn-reset">一键重置</button>
+                <button class="btn" id="btn-prev" disabled="disabled">上一步</button>
+                <button class="btn" id="btn-next">下一步</button>
+                <button class="btn confirm" id="btn-generate" style="display:none">生成提示词</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
