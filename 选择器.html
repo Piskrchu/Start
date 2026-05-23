@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>酒馆行动选项 - 羊皮纸风格</title>
+    <style>
+      :root {
+        /* 羊皮纸模式 */
+        --bg-paper: #f4ebd0;
+        --bg-window: #e8d8b0;
+        --bg-panel: #ebdcb9;
+        --bg-inset: #d8c498;
+        --ink: #3e2723;
+        --ink-soft: #4e342e;
+        --ink-dim: #5d4037;
+        --border: #8d6e63;
+        --shadow-hard: 2px 2px 4px rgba(62, 39, 35, 0.2);
+        --shadow-soft: 1px 1px 2px rgba(62, 39, 35, 0.1);
+        --accent: #5d4037;
+        --font-ui: 'Georgia', 'Times New Roman', serif;
+        --radius-card: 2px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-ui);
+        background: transparent;
+        color: var(--ink);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      #options-wrapper {
+        width: 100%;
+        padding: 8px;
+      }
+
+      .options-shell {
+        border: 2px solid var(--border);
+        background: linear-gradient(135deg, rgba(141, 110, 99, 0.05), transparent 55%), linear-gradient(0deg, var(--bg-window), var(--bg-paper));
+        box-shadow: var(--shadow-hard);
+        border-radius: 4px;
+        overflow: hidden;
+        filter: sepia(0.1);
+      }
+
+      .options-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        background: var(--bg-panel);
+        border-bottom: 1px dashed var(--border);
+      }
+
+      .options-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--ink);
+      }
+
+      .collapse-btn {
+        border: 1px solid var(--border);
+        background: var(--bg-paper);
+        box-shadow: var(--shadow-soft);
+        padding: 4px 10px;
+        font-size: 0.75rem;
+        cursor: pointer;
+        color: var(--ink);
+        font-family: var(--font-ui);
+        border-radius: var(--radius-card);
+        transition: all 0.2s ease;
+      }
+
+      .collapse-btn:hover {
+        background: var(--bg-window);
+      }
+
+      .options-body {
+        padding: 12px;
+        background: transparent;
+        overflow: hidden;
+        max-height: 1200px;
+        opacity: 1;
+        transition: max-height 0.28s ease, opacity 0.22s ease, padding 0.22s ease;
+      }
+
+      .options-body.is-collapsed {
+        max-height: 0;
+        opacity: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+
+      .options-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .option-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 10px 12px;
+        background: var(--bg-paper);
+        box-shadow: var(--shadow-soft);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+
+      .option-card:hover {
+        background: var(--bg-window);
+        border-color: var(--accent);
+        box-shadow: var(--shadow-hard);
+        transform: translateY(-1px);
+      }
+
+      .option-card:active {
+        transform: translateY(1px);
+        box-shadow: inset 1px 1px 2px rgba(62, 39, 35, 0.1);
+      }
+
+      .option-text {
+        font-size: 0.9rem;
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .option-meta {
+        margin-top: 6px;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+        font-style: italic;
+      }
+
+      .collapsed-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 10px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        color: var(--ink-soft);
+        background: var(--bg-panel);
+        border-top: 1px dashed var(--border);
+        opacity: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: opacity 0.2s ease, max-height 0.2s ease;
+      }
+
+      .collapsed-toggle.is-visible {
+        opacity: 1;
+        max-height: 48px;
+      }
+
+      .collapsed-toggle:hover {
+        background: var(--bg-window);
+        color: var(--ink);
+      }
+
+      .toast {
+        margin-top: 8px;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+        font-style: italic;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      @media (max-width: 720px) {
+        .options-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="options-wrapper">
+      <div class="options-shell">
+        <div class="options-header">
+          <div class="options-title">行动选项</div>
+          <button class="collapse-btn" id="collapseToggle">收起</button>
+        </div>
+
+        <div class="options-body" id="optionsBody">
+          <div class="options-grid" id="optionsGrid"></div>
+          <div class="toast" id="toast"></div>
+        </div>
+
+        <div class="collapsed-toggle hidden" id="collapsedToggle">▼ 展开选项</div>
+      </div>
+    </div>
+
+    <script>
+      const STORAGE_COLLAPSE = 'action-options-collapsed';
+
+      const optionsGrid = document.getElementById('optionsGrid');
+      const toast = document.getElementById('toast');
+      const optionsBody = document.getElementById('optionsBody');
+      const collapsedToggle = document.getElementById('collapsedToggle');
+      const collapseToggle = document.getElementById('collapseToggle');
+
+      function setCollapsed(collapsed) {
+        localStorage.setItem(STORAGE_COLLAPSE, String(collapsed));
+        optionsBody.classList.toggle('is-collapsed', collapsed);
+        collapsedToggle.classList.toggle('is-visible', collapsed);
+        collapseToggle.textContent = collapsed ? '展开' : '收起';
+      }
+
+      function getCollapsed() {
+        return localStorage.getItem(STORAGE_COLLAPSE) === 'true';
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+      }
+
+      function triggerQuickReply(text) {
+        if (typeof triggerSlash !== 'function') {
+          showToast('未检测到触发器，这可能是在独立环境中运行');
+          return;
+        }
+
+        try {
+          const $ = window.parent.$;
+          const currentInput = $('#send_textarea').val() || '';
+          // 将完整文本（包含判定标签）追加到输入框
+          const newInput = currentInput ? `${currentInput}\n${text}` : text;
+          triggerSlash(`/setinput ${newInput}`);
+          showToast('已追加到输入框');
+        } catch (error) {
+          console.error('追加到输入框失败:', error);
+          showToast('追加失败');
+        }
+      }
+
+      function onOptionClick(option) {
+        triggerQuickReply(option);
+      }
+
+      function createOptions(optionsString) {
+        optionsGrid.innerHTML = '';
+        const options = optionsString
+          .split('|')
+          .map(opt => opt.trim())
+          .filter(opt => opt.length > 0);
+
+        if (!options.length) {
+          const empty = document.createElement('div');
+          empty.className = 'option-card';
+          empty.style.gridColumn = 'span 2';
+          empty.innerHTML = '<div class="option-text" style="text-align:center; color:var(--ink-dim);">暂无选项，或解析失败</div>';
+          optionsGrid.appendChild(empty);
+          return;
+        }
+
+        options.forEach((option, index) => {
+          const card = document.createElement('div');
+          card.className = 'option-card';
+          card.innerHTML = `
+            <div class="option-text">${option}</div>
+            <div class="option-meta">抉择 ${index + 1}</div>
+          `;
+          card.addEventListener('click', () => onOptionClick(option));
+          optionsGrid.appendChild(card);
+        });
+      }
+
+      collapseToggle.addEventListener('click', () => {
+        setCollapsed(!getCollapsed());
+      });
+
+      collapsedToggle.addEventListener('click', () => {
+        setCollapsed(false);
+      });
+
+      setTimeout(function () {
+        try {
+          const chat_message = getChatMessages(getCurrentMessageId())[0];
+          const match = chat_message.message.match(/<options>([\s\S]*?)<\/options>/);
+          const optionsText = match ? match[1] : '';
+
+          setCollapsed(getCollapsed() === true ? true : false);
+          createOptions(optionsText);
+        } catch (error) {
+          console.error('选项加载失败:', error);
+          setCollapsed(false);
+          createOptions('');
+        }
+      }, 0);
+    </script>
+  </body>
+</html>
