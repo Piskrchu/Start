@@ -48,7 +48,8 @@ const e = [
         dependsOn: { key: 'race', values: ['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'] }
       },
       { type: 'input', key: 'identity', label: '身份' },
-      { type: 'input', key: 'background', label: '背景' }
+      { type: 'input', key: 'background', label: '背景' },
+      { type: 'textarea', key: 'extra_info', label: '补充描述', placeholder: '可填写额外的设定、外貌特征等' }
     ]
   },
   {
@@ -162,7 +163,7 @@ function a() {
       isCompleted = true;
       const comps = t.selections.companions || [];
       comps.forEach(comp => {
-        if (!comp.name || !comp.age || !comp.gender || !comp.race || !comp.identity || !comp.background) isCompleted = false;
+        if (!comp.name || !comp.age || !comp.gender || !comp.race || !comp.personality || !comp.identity || !comp.background) isCompleted = false;
         if (comp.gender === '自定义' && !comp.gender_custom) isCompleted = false;
         if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(comp.race) && !comp.race_extra) isCompleted = false;
         if (!t.selections['dnd_skip']) {
@@ -188,6 +189,7 @@ function a() {
           const cont = t.selections['continent'];
           if (!cont || !t.selections['location_' + cont]) return true;
         }
+        if (f.type === 'textarea') return true;
         return !!t.selections[f.key];
       });
     }
@@ -234,6 +236,10 @@ function getCompanionPreview(comp, idx) {
   else if (!race) race = '未选择';
   lines.push(`种族：${race}`);
 
+  lines.push(`性格简评：${comp.personality || '未填写'}`);
+  lines.push(`身份：${comp.identity || '未填写'}`);
+  lines.push(`背景：${comp.background || '未填写'}`);
+
   if (!t.selections['dnd_skip']) {
     const dndData = comp.dnd_stats || {};
     const names = dndAttrConfig.map(a => a.name).join('/');
@@ -241,8 +247,10 @@ function getCompanionPreview(comp, idx) {
     lines.push(`同行者${idx + 1}DND：${names}：${vals}`);
   }
 
-  lines.push(`身份：${comp.identity || '未填写'}`);
-  lines.push(`背景：${comp.background || '未填写'}`);
+  if (comp.extra_info) {
+    lines.push(`补充描述：${comp.extra_info}`);
+  }
+
   return lines;
 }
 
@@ -254,6 +262,7 @@ function s() {
   n.append(`<div class="preview-line">主角名称：${heroName}</div>`);
 
   let isFirstStepOutput = true;
+  let heroExtraInfoLine = null;
 
   e.forEach(step => {
     if (step.isIntro || step.type === 'preview') return;
@@ -282,6 +291,13 @@ function s() {
         if (field.key.startsWith('location_')) return;
         if (field.key === 'specific_location') return;
 
+        if (field.key === 'extra_info') {
+          if (t.selections[field.key]) {
+            heroExtraInfoLine = `${field.label}：${t.selections[field.key]}`;
+          }
+          return;
+        }
+
         if (field.type === 'dnd_attributes') {
           if (t.selections['dnd_skip']) {
             stepLines.push(`主角DND：不启用DND玩法`);
@@ -290,6 +306,11 @@ function s() {
             const names = field.attributes.map(a => a.name).join('/');
             const vals = field.attributes.map(a => dndData[a.key] || 0).join('/');
             stepLines.push(`主角DND：${names}：${vals}`);
+          }
+
+          if (heroExtraInfoLine) {
+            stepLines.push(heroExtraInfoLine);
+            heroExtraInfoLine = null;
           }
           return;
         }
@@ -319,11 +340,13 @@ function s() {
           stepLines.push(locStr);
           return;
         }
-        else if (!val) {
+        else if (!val && field.type !== 'textarea') {
           val = field.type === 'select' ? '未选择' : '未填写';
         }
 
-        stepLines.push(`${field.label}：${val}`);
+        if (val) {
+          stepLines.push(`${field.label}：${val}`);
+        }
       });
     }
 
@@ -335,12 +358,6 @@ function s() {
       stepLines.forEach(line => n.append(`<div class="preview-line">${line}</div>`));
     }
   });
-
-  const i = ($('#extra-info').val() || '').trim();
-  if (i) {
-    n.append('<div class="preview-divider"></div>');
-    n.append(`<div class="preview-line">补充信息：${i}</div>`);
-  }
 
   n.append('<div class="preview-divider"></div>');
   n.append('<div class="preview-line">设定完毕，故事开始了</div>');
@@ -362,7 +379,7 @@ function r() {
         if (t.selections.companions.length < 2) {
           t.selections.companions.push({
             name: '', age: '', gender: '', gender_custom: '', race: '', race_extra: '',
-            identity: '', background: '', dnd_stats: { attr1:0, attr2:0, attr3:0, attr4:0 }, isCollapsed: false
+            personality: '', identity: '', background: '', extra_info: '', dnd_stats: { attr1:0, attr2:0, attr3:0, attr4:0 }, isCollapsed: false
           });
           r();
         } else {
@@ -415,6 +432,9 @@ function r() {
       hGrid.append(makeStaticField('种族', hRace));
       heroBody.append(hGrid);
 
+      heroBody.append(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label><div class="static-val">${t.selections['identity'] || '未填写'}</div></div>`);
+      heroBody.append(`<div class="comp-field wide"><label>背景</label><div class="static-val">${t.selections['background'] || '未填写'}</div></div>`);
+
       if (!t.selections['dnd_skip']) {
         const dndData = t.selections['dnd_stats'] || {};
         const dndWrap = $('<div class="comp-dnd-wrap"></div>');
@@ -429,8 +449,9 @@ function r() {
         heroBody.append('<div class="comp-dnd-wrap"><div style="font-size:0.85rem; font-weight:bold; color:var(--ink-dim);">主角DND：已跳过</div></div>');
       }
 
-      heroBody.append(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label><div class="static-val">${t.selections['identity'] || '未填写'}</div></div>`);
-      heroBody.append(`<div class="comp-field wide"><label>背景</label><div class="static-val">${t.selections['background'] || '未填写'}</div></div>`);
+      if (t.selections['extra_info']) {
+        heroBody.append(`<div class="comp-field wide"><label>补充描述</label><div class="static-val">${t.selections['extra_info']}</div></div>`);
+      }
 
       let cont = t.selections['continent'] || '未选择';
       let loc = '未选择';
@@ -473,6 +494,10 @@ function r() {
           cGrid.append(makeStaticField('种族', cRace));
           cBody.append(cGrid);
 
+          cBody.append(`<div class="comp-field wide" style="margin-top:10px;"><label>性格简评</label><div class="static-val">${comp.personality || '未填写'}</div></div>`);
+          cBody.append(`<div class="comp-field wide"><label>身份</label><div class="static-val">${comp.identity || '未填写'}</div></div>`);
+          cBody.append(`<div class="comp-field wide"><label>背景</label><div class="static-val">${comp.background || '未填写'}</div></div>`);
+
           if (!t.selections['dnd_skip']) {
             const dndData = comp.dnd_stats || {};
             const dndWrap = $('<div class="comp-dnd-wrap"></div>');
@@ -485,8 +510,9 @@ function r() {
             cBody.append(dndWrap);
           }
 
-          cBody.append(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label><div class="static-val">${comp.identity || '未填写'}</div></div>`);
-          cBody.append(`<div class="comp-field wide"><label>背景</label><div class="static-val">${comp.background || '未填写'}</div></div>`);
+          if (comp.extra_info) {
+            cBody.append(`<div class="comp-field wide"><label>补充描述</label><div class="static-val">${comp.extra_info}</div></div>`);
+          }
 
           cPanel.append(cHeader).append(cBody);
           container.append(cPanel);
@@ -542,6 +568,11 @@ function r() {
               el.on('change', function() { comp[key] = $(this).val(); r(); });
               return el;
             };
+            const bindTextarea = (key, placeholder) => {
+              const el = $(`<textarea class="custom-input custom-textarea" placeholder="${placeholder}">${comp[key]||''}</textarea>`);
+              el.on('input', function() { comp[key] = $(this).val(); a(); });
+              return el;
+            };
 
             gridBasic.append($(`<div class="comp-field"><label>名称</label></div>`).append(bindInput('name', '输入名称')));
             gridBasic.append($(`<div class="comp-field"><label>年龄</label></div>`).append(bindInput('age', '输入年龄')));
@@ -556,6 +587,10 @@ function r() {
             if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(comp.race)) {
               body.append($(`<div class="comp-field wide"><label>种族补充</label></div>`).append(bindInput('race_extra', '输入具体种族')));
             }
+
+            body.append($(`<div class="comp-field wide" style="margin-top:10px;"><label>性格简评</label></div>`).append(bindInput('personality', '输入性格简评')));
+            body.append($(`<div class="comp-field wide"><label>身份</label></div>`).append(bindInput('identity', '输入身份')));
+            body.append($(`<div class="comp-field wide"><label>背景</label></div>`).append(bindInput('background', '输入背景')));
 
             if (!t.selections['dnd_skip']) {
               const dndWrap = $(`<div class="comp-dnd-wrap"></div>`);
@@ -602,8 +637,7 @@ function r() {
               body.append(dndWrap);
             }
 
-            body.append($(`<div class="comp-field wide" style="margin-top:10px;"><label>身份</label></div>`).append(bindInput('identity', '输入身份')));
-            body.append($(`<div class="comp-field wide"><label>背景</label></div>`).append(bindInput('background', '输入背景')));
+            body.append($(`<div class="comp-field wide" style="margin-top:10px;"><label>补充描述</label></div>`).append(bindTextarea('extra_info', '可填写额外的设定、外貌特征等')));
 
             panel.append(body);
           }
@@ -749,6 +783,19 @@ function r() {
         });
         container.append(p);
       }
+      else if (field.type === 'textarea') {
+        const p = $(`
+          <div class="option custom wide">
+            <div class="opt-label">${field.label}</div>
+            <textarea class="custom-input custom-textarea" data-key="${field.key}" placeholder="${placeholder}">${val}</textarea>
+          </div>
+        `);
+        p.find('textarea').on('input', function() {
+          t.selections[field.key] = $(this).val().trim();
+          a();
+        });
+        container.append(p);
+      }
     });
   })();
 
@@ -771,7 +818,6 @@ function r() {
 function d() {
   t.selections = { companions: [] };
   t.currentStep = 0;
-  $('#extra-info').val('');
   r();
   toastr.info('已重置');
 }
@@ -795,6 +841,7 @@ $(() => {
           if (comp.gender === '自定义' && !comp.gender_custom) missing.push(`同行者${idx+1}自定义性别`);
           if (!comp.race) missing.push(`同行者${idx+1}种族`);
           if (['亚人', '兽人', '自然妖精', '元素种', '纯兽', '元素兽'].includes(comp.race) && !comp.race_extra) missing.push(`同行者${idx+1}种族补充`);
+          if (!comp.personality) missing.push(`同行者${idx+1}性格简评`);
           if (!comp.identity) missing.push(`同行者${idx+1}身份`);
           if (!comp.background) missing.push(`同行者${idx+1}背景`);
           if (!t.selections['dnd_skip']) {
@@ -829,6 +876,8 @@ $(() => {
             return;
           }
 
+          if (field.type === 'textarea') return;
+
           if (!t.selections[field.key]) {
             missing.push(field.label);
           }
@@ -844,7 +893,9 @@ $(() => {
     const lines = [];
     let heroName = t.selections['name'] || '未填写';
     lines.push(`主角名称：${heroName}`);
+
     let isFirstStepOutput = true;
+    let heroExtraInfoLine = null;
 
     e.forEach(step => {
       if (step.isIntro || step.type === 'preview') return;
@@ -872,6 +923,13 @@ $(() => {
           if (field.key.startsWith('location_')) return;
           if (field.key === 'specific_location') return;
 
+          if (field.key === 'extra_info') {
+            if (t.selections[field.key]) {
+              heroExtraInfoLine = `${field.label}：${t.selections[field.key]}`;
+            }
+            return;
+          }
+
           if (field.type === 'dnd_attributes') {
             if (t.selections['dnd_skip']) {
               stepLines.push(`主角DND：不启用DND玩法`);
@@ -880,6 +938,11 @@ $(() => {
               const names = field.attributes.map(a => a.name).join('/');
               const vals = field.attributes.map(a => dndData[a.key] || 0).join('/');
               stepLines.push(`主角DND：${names}：${vals}`);
+            }
+
+            if (heroExtraInfoLine) {
+              stepLines.push(heroExtraInfoLine);
+              heroExtraInfoLine = null;
             }
             return;
           }
@@ -905,7 +968,9 @@ $(() => {
             return;
           }
 
-          stepLines.push(`${field.label}：${val}`);
+          if (val) {
+            stepLines.push(`${field.label}：${val}`);
+          }
         });
       }
 
@@ -916,12 +981,6 @@ $(() => {
       }
     });
 
-    const extra = ($('#extra-info').val() || '').trim();
-    if (extra) {
-      lines.push('---');
-      lines.push(`补充信息：${extra}`);
-    }
-
     lines.push('---');
     lines.push('设定完毕，故事开始了');
 
@@ -929,8 +988,6 @@ $(() => {
     triggerSlash(`/setinput ${finalOutput}`);
     toastr.success('已写入输入框');
   });
-
-  $('#extra-info').on('input', s);
 
   r();
 });
@@ -1056,6 +1113,7 @@ body { font-family: var(--font-ui); background: rgba(0,0,0,0); color: var(--ink)
 }
 .custom-input:focus { border-color: var(--ink); box-shadow: inset 0 0 3px rgba(0,0,0,0.1); }
 .custom-select { cursor: pointer; }
+.custom-textarea { resize: vertical; min-height: 80px; font-family: inherit; }
 
 /* DND 属性卡片专用样式 */
 .dnd-container { display: flex; flex-direction: column; gap: 12px; background: transparent; box-shadow: none; border: none; padding: 0; }
@@ -1095,7 +1153,7 @@ body { font-family: var(--font-ui); background: rgba(0,0,0,0); color: var(--ink)
 /* 静态文本展示框 */
 .static-val {
   padding: 6px 8px; background: var(--bg-window); border: 1px dashed var(--border);
-  font-size: 0.85rem; color: var(--ink); border-radius: 2px; min-height: 32px;
+  font-size: 0.85rem; color: var(--ink); border-radius: 2px; min-height: 32px; white-space: pre-wrap;
 }
 
 /* 预览样式 */
@@ -1109,9 +1167,6 @@ body { font-family: var(--font-ui); background: rgba(0,0,0,0); color: var(--ink)
 .preview-divider { border-bottom: 1px solid var(--border); margin: 8px 0; }
 
 .action-panel { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
-.extra-row { display: flex; flex-direction: column; gap: 6px; }
-.extra-row label { font-size: 0.8rem; color: var(--ink-dim); font-weight: bold; }
-.extra-input { width: 100%; min-height: 80px; padding: 8px 10px; background: var(--bg-window); border: 1px solid var(--border); font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink); resize: vertical; outline: none; }
 
 .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 5px; }
 
@@ -1144,10 +1199,6 @@ body { font-family: var(--font-ui); background: rgba(0,0,0,0); color: var(--ink)
             <div class="options" id="step-options"></div>
 
             <div class="preview-container" style="display:none;">
-              <div class="extra-row">
-                <label>补充信息</label>
-                <textarea class="extra-input" id="extra-info" placeholder="可填写额外的设定、背景故事等"></textarea>
-              </div>
               <div class="preview">
                 <div class="preview-title">输出预览</div>
                 <div class="preview-lines" id="preview-lines"></div>
